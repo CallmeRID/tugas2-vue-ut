@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SITTA – Sistem Informasi Tiras dan Transaksi Bahan Ajar UT</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ── Vue App Root ── -->
+<div id="app">
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="logo">🎓</div>
+      <div>
+        SITTA <span class="navbar-subtitle">Universitas Terbuka</span>
+      </div>
+    </div>
+    <nav class="navbar-nav">
+      <a href="index.html" class="active">Beranda</a>
+      <a href="stok.html">Stok Bahan Ajar</a>
+      <a href="tracking.html">Tracking DO</a>
+    </nav>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <div class="hero-inner">
+
+      <!-- Logo Icon -->
+      <div class="hero-logo">🎓</div>
+
+      <!-- Judul Aplikasi – v-text directive -->
+      <h1>
+        <span v-text="appName"></span>
+      </h1>
+
+      <!-- Deskripsi – mustache syntax {{ }} -->
+      <p class="subtitle">
+        {{ appDesc }}
+      </p>
+
+      <!-- Kartu Navigasi ke Dua Halaman -->
+      <div class="hero-cards">
+
+        <!-- Kartu Halaman Stok – v-bind:href -->
+        <a v-bind:href="menu[0].url" class="hero-card">
+          <div class="hero-card-icon">{{ menu[0].icon }}</div>
+          <h3>{{ menu[0].judul }}</h3>
+          <p>{{ menu[0].deskripsi }}</p>
+        </a>
+
+        <!-- Kartu Halaman Tracking -->
+        <a v-bind:href="menu[1].url" class="hero-card">
+          <div class="hero-card-icon">{{ menu[1].icon }}</div>
+          <h3>{{ menu[1].judul }}</h3>
+          <p>{{ menu[1].deskripsi }}</p>
+        </a>
+
+      </div>
+
+      <!-- Status Info – v-show berdasarkan computed -->
+      <div v-show="showWelcome" class="hero-footer">
+        <p>Selamat datang! Pilih menu di atas untuk mulai menggunakan aplikasi.</p>
+      </div>
+
+      <div class="hero-footer" style="margin-top:14px;">
+        Tugas Praktik 2 · STSI4209 Framework JavaScript · Universitas Terbuka
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="page-footer">
+    &copy; {{ tahun }} SITTA – Universitas Terbuka. Tugas Praktik 2 STSI4209.
+  </footer>
+
+</div><!-- /#app -->
+
+<!-- Vue.js CDN (Vue 2) -->
+<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+<script>
+  var indexApp = new Vue({
+    el: '#app',
+    data: {
+      appName:  'Sistem Informasi Tiras dan Transaksi Bahan Ajar',
+      appDesc:  'Aplikasi pengelolaan stok dan pemesanan bahan ajar Universitas Terbuka secara terintegrasi dan efisien.',
+      tahun:    new Date().getFullYear(),
+      showWelcome: true,
+      menu: [
+        {
+          url:      'stok.html',
+          icon:     '📦',
+          judul:    'Stok Bahan Ajar',
+          deskripsi:'Pantau ketersediaan, tambah, dan edit data stok bahan ajar seluruh UT Daerah.'
+        },
+        {
+          url:      'tracking.html',
+          icon:     '🚚',
+          judul:    'Tracking DO',
+          deskripsi:'Tambah dan lacak status pengiriman Delivery Order bahan ajar.'
+        }
+      ]
+    }
+  });
+</script>
+
+</body>
+</html>

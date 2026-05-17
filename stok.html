@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stok Bahan Ajar – SITTA UT</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ═══════════════════════════════════════════════════════
+       NAVBAR
+  ════════════════════════════════════════════════════════ -->
+  <nav class="navbar">
+    <div class="navbar-brand">
+      <div class="logo">🎓</div>
+      <div>
+        SITTA <span class="navbar-subtitle">Universitas Terbuka</span>
+      </div>
+    </div>
+    <nav class="navbar-nav">
+      <a href="index.html">Beranda</a>
+      <a href="stok.html" class="active">Stok Bahan Ajar</a>
+      <a href="tracking.html">Tracking DO</a>
+    </nav>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════
+       MAIN CONTENT
+  ════════════════════════════════════════════════════════ -->
+  <div class="main-content">
+
+    <!-- Page Header -->
+    <div class="page-header-row page-header">
+      <div>
+        <!-- mustache {{ }} syntax -->
+        <h1>📦 {{ pageTitle }}</h1>
+        <!-- v-text directive -->
+        <p v-text="pageSubtitle"></p>
+      </div>
+      <button class="btn btn-primary" v-on:click="showAddForm">
+        ＋ Tambah Bahan Ajar
+      </button>
+    </div>
+
+    <!-- ── STATISTIK RINGKAS ──────────────────────────── -->
+    <div class="stats-row">
+
+      <!-- Total Stok – mustache + v-bind:title -->
+      <div class="stat-card" v-bind:title="'Total ' + totalStok + ' judul bahan ajar'">
+        <div class="stat-icon total">📚</div>
+        <div>
+          <div class="stat-number">{{ totalStok }}</div>
+          <div class="stat-label">Total Judul</div>
+        </div>
+      </div>
+
+      <!-- Stok Aman – computed jumlahAman -->
+      <div class="stat-card">
+        <div class="stat-icon aman">✅</div>
+        <div>
+          <div class="stat-number">{{ jumlahAman }}</div>
+          <div class="stat-label">Stok Aman</div>
+        </div>
+      </div>
+
+      <!-- Stok Menipis – computed jumlahMenipis -->
+      <div class="stat-card">
+        <div class="stat-icon menipis">⚠️</div>
+        <div>
+          <div class="stat-number">{{ jumlahMenipis }}</div>
+          <div class="stat-label">Stok Menipis</div>
+        </div>
+      </div>
+
+      <!-- Stok Kosong – computed jumlahKosong -->
+      <div class="stat-card">
+        <div class="stat-icon kosong">⛔</div>
+        <div>
+          <div class="stat-number">{{ jumlahKosong }}</div>
+          <div class="stat-label">Stok Kosong</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── FILTER BAR ─────────────────────────────────── -->
+    <div class="filter-bar">
+      <div class="filter-bar-title">🔍 Filter &amp; Urutkan</div>
+      <div class="filter-row">
+
+        <!-- Filter UT Daerah – v-model two-way binding -->
+        <div class="filter-group">
+          <label>UT Daerah (UPBJJ)</label>
+          <select class="form-control" v-model="filterUPBJJ">
+            <option value="">-- Semua UPBJJ --</option>
+            <!-- v-for pada array upbjjList -->
+            <option v-for="upbjj in upbjjList" v-bind:key="upbjj" v-bind:value="upbjj">
+              {{ upbjj }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Filter Kategori – v-if: hanya tampil jika UPBJJ sudah dipilih (dependent options) -->
+        <div class="filter-group" v-if="filterUPBJJ">
+          <label>Kategori MK</label>
+          <select class="form-control" v-model="filterKategori">
+            <option value="">-- Semua Kategori --</option>
+            <!-- v-for pada array kategoriList -->
+            <option v-for="kat in kategoriList" v-bind:key="kat" v-bind:value="kat">
+              {{ kat }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Urutkan – v-model -->
+        <div class="filter-group">
+          <label>Urutkan</label>
+          <select class="form-control" v-model="sortBy">
+            <option value="">-- Tanpa Urutan --</option>
+            <option value="judul">Judul (A–Z)</option>
+            <option value="qty">Stok (Terendah)</option>
+            <option value="harga">Harga (Termurah)</option>
+          </select>
+        </div>
+
+        <!-- Checkbox Filter Khusus – v-model boolean -->
+        <div class="filter-group">
+          <label>Filter Khusus</label>
+          <div class="filter-checkboxes">
+            <label class="checkbox-label">
+              <input type="checkbox" v-model="filterMenipis" />
+              ⚠️ Menipis
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" v-model="filterKosong" />
+              ⛔ Kosong
+            </label>
+          </div>
+        </div>
+
+        <!-- Tombol Reset -->
+        <div class="filter-group" style="max-width:120px;">
+          <label>&nbsp;</label>
+          <button class="btn btn-reset" v-on:click="resetFilter">↺ Reset</button>
+        </div>
+
+      </div><!-- /.filter-row -->
+    </div><!-- /.filter-bar -->
+
+    <!-- ── TABEL STOK ──────────────────────────────────── -->
+    <div class="card">
+      <div class="card-header">
+        <!-- Jumlah hasil – computed filteredAndSortedStock.length -->
+        <h2>Daftar Stok Bahan Ajar</h2>
+        <span style="font-size:.82rem;color:var(--text-muted);">
+          Menampilkan <strong>{{ filteredAndSortedStock.length }}</strong> dari {{ totalStok }} data
+        </span>
+      </div>
+
+      <!-- v-if / v-else: tampilkan tabel ATAU empty state -->
+      <div v-if="filteredAndSortedStock.length > 0">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Kode MK</th>
+                <th>Nama Mata Kuliah</th>
+                <th>Kategori</th>
+                <th>UT Daerah</th>
+                <th>Lokasi Rak</th>
+                <th>Harga</th>
+                <th>Qty</th>
+                <th>Safety</th>
+                <th>Status</th>
+                <th>Catatan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!--
+                v-for: iterasi tiap item dalam filteredAndSortedStock (computed)
+                v-bind:key: performa optimal dengan key unik
+              -->
+              <tr
+                v-for="(item, index) in filteredAndSortedStock"
+                v-bind:key="item.kode"
+              >
+                <!-- Nomor urut – mustache -->
+                <td>{{ index + 1 }}</td>
+
+                <!-- Kode MK – v-text dalam span ber-class -->
+                <td><span class="code-cell" v-text="item.kode"></span></td>
+
+                <!-- Nama MK – mustache -->
+                <td><strong>{{ item.judul }}</strong></td>
+
+                <!-- Kategori -->
+                <td>{{ item.kategori }}</td>
+
+                <!-- UT Daerah -->
+                <td>{{ item.upbjj }}</td>
+
+                <!-- Lokasi Rak -->
+                <td><span class="code-cell">{{ item.lokasiRak }}</span></td>
+
+                <!-- Harga – format rupiah via method -->
+                <td>{{ formatHarga(item.harga) }}</td>
+
+                <!-- Qty – kelas warna berdasarkan status -->
+                <td>
+                  <span
+                    class="qty-cell"
+                    v-bind:style="{
+                      color: item.qty === 0 ? 'var(--kosong)' :
+                             item.qty < item.safety ? 'var(--menipis)' : 'var(--aman)'
+                    }"
+                  >{{ item.qty }}</span>
+                </td>
+
+                <!-- Safety Stock -->
+                <td>{{ item.safety }}</td>
+
+                <!-- Status – v-bind:class dinamis + getStatus() method -->
+                <td>
+                  <span
+                    class="badge"
+                    v-bind:class="getStatus(item).cls"
+                  >
+                    {{ getStatus(item).label }}
+                  </span>
+                </td>
+
+                <!-- Catatan – v-html untuk render tag HTML di dalam data -->
+                <td v-html="item.catatanHTML"></td>
+
+                <!-- Aksi Edit -->
+                <td>
+                  <button
+                    class="btn btn-warning btn-sm"
+                    v-on:click="editItem(item)"
+                    v-bind:title="'Edit ' + item.judul"
+                  >
+                    ✏️ Edit
+                  </button>
+                </td>
+
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- v-else: tampil jika tidak ada data yang cocok filter -->
+      <div v-else class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <p>Tidak ada data yang cocok dengan filter yang dipilih.</p>
+        <button class="btn btn-secondary" style="margin-top:12px;" v-on:click="resetFilter">
+          ↺ Reset Filter
+        </button>
+      </div>
+
+    </div><!-- /.card -->
+
+  </div><!-- /.main-content -->
+
+  <!-- ═══════════════════════════════════════════════════════
+       MODAL FORM TAMBAH / EDIT BAHAN AJAR
+  ════════════════════════════════════════════════════════ -->
+  <!--
+    v-if: modal hanya di-render ke DOM saat showForm true
+    (berbeda dengan v-show yang hanya toggle display)
+  -->
+  <div class="modal-overlay" v-if="showForm">
+    <div class="modal">
+
+      <!-- Modal Header -->
+      <div class="modal-header">
+        <!--
+          v-if / v-else-if / v-else: judul modal berbeda sesuai mode
+        -->
+        <h3 v-if="isEditing">✏️ Edit Bahan Ajar</h3>
+        <h3 v-else>➕ Tambah Bahan Ajar Baru</h3>
+        <button class="btn-close" v-on:click="cancelForm">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body">
+
+        <!-- Preview Status (dari watcher qty & safety) -->
+        <!--
+          v-show: tetap di DOM tapi disembunyikan jika previewStatus kosong
+        -->
+        <div v-show="previewStatus !== ''" style="margin-bottom:16px;">
+          <div
+            class="preview-status-box"
+            v-bind:class="previewStatus"
+          >
+            <!--
+              v-if / v-else-if / v-else untuk isi preview status
+            -->
+            <span v-if="previewStatus === 'aman'">✅ Preview Status: <strong>Aman</strong> — qty ≥ safety stock</span>
+            <span v-else-if="previewStatus === 'menipis'">⚠️ Preview Status: <strong>Menipis</strong> — qty &lt; safety stock</span>
+            <span v-else>⛔ Preview Status: <strong>Kosong</strong> — qty = 0</span>
+          </div>
+        </div>
+
+        <!-- Form Grid -->
+        <div class="form-grid">
+
+          <!-- Kode MK -->
+          <div class="form-group">
+            <label>Kode Mata Kuliah *</label>
+            <!-- v-model two-way binding + v-bind:class untuk error state -->
+            <input
+              type="text"
+              class="form-control"
+              v-model="form.kode"
+              v-bind:class="{ 'is-error': formErrors.kode }"
+              placeholder="cth: EKMA4116"
+              v-bind:disabled="isEditing"
+            />
+            <!-- v-show untuk tampilkan error -->
+            <span class="form-error" v-show="formErrors.kode">{{ formErrors.kode }}</span>
+          </div>
+
+          <!-- Judul -->
+          <div class="form-group">
+            <label>Nama Mata Kuliah *</label>
+            <input
+              type="text"
+              class="form-control"
+              v-model="form.judul"
+              v-bind:class="{ 'is-error': formErrors.judul }"
+              placeholder="cth: Pengantar Manajemen"
+            />
+            <span class="form-error" v-show="formErrors.judul">{{ formErrors.judul }}</span>
+          </div>
+
+          <!-- Kategori – v-for pada select option -->
+          <div class="form-group">
+            <label>Kategori *</label>
+            <select
+              class="form-control"
+              v-model="form.kategori"
+              v-bind:class="{ 'is-error': formErrors.kategori }"
+            >
+              <option value="">-- Pilih Kategori --</option>
+              <option v-for="kat in kategoriList" v-bind:key="kat" v-bind:value="kat">
+                {{ kat }}
+              </option>
+            </select>
+            <span class="form-error" v-show="formErrors.kategori">{{ formErrors.kategori }}</span>
+          </div>
+
+          <!-- UT Daerah (UPBJJ) – v-for pada select option -->
+          <div class="form-group">
+            <label>UT Daerah (UPBJJ) *</label>
+            <select
+              class="form-control"
+              v-model="form.upbjj"
+              v-bind:class="{ 'is-error': formErrors.upbjj }"
+            >
+              <option value="">-- Pilih UPBJJ --</option>
+              <option v-for="u in upbjjList" v-bind:key="u" v-bind:value="u">
+                {{ u }}
+              </option>
+            </select>
+            <span class="form-error" v-show="formErrors.upbjj">{{ formErrors.upbjj }}</span>
+          </div>
+
+          <!-- Lokasi Rak -->
+          <div class="form-group">
+            <label>Lokasi Rak *</label>
+            <input
+              type="text"
+              class="form-control"
+              v-model="form.lokasiRak"
+              v-bind:class="{ 'is-error': formErrors.lokasiRak }"
+              placeholder="cth: R1-A3"
+            />
+            <span class="form-error" v-show="formErrors.lokasiRak">{{ formErrors.lokasiRak }}</span>
+          </div>
+
+          <!-- Harga -->
+          <div class="form-group">
+            <label>Harga (Rp) *</label>
+            <input
+              type="number"
+              class="form-control"
+              v-model="form.harga"
+              v-bind:class="{ 'is-error': formErrors.harga }"
+              placeholder="cth: 65000"
+              min="0"
+            />
+            <span class="form-error" v-show="formErrors.harga">{{ formErrors.harga }}</span>
+          </div>
+
+          <!-- Qty — watcher form.qty aktif di sini -->
+          <div class="form-group">
+            <label>Jumlah Stok (Qty) *</label>
+            <input
+              type="number"
+              class="form-control"
+              v-model="form.qty"
+              v-bind:class="{ 'is-error': formErrors.qty }"
+              placeholder="cth: 28"
+              min="0"
+            />
+            <span class="form-error" v-show="formErrors.qty">{{ formErrors.qty }}</span>
+          </div>
+
+          <!-- Safety — watcher form.safety aktif di sini -->
+          <div class="form-group">
+            <label>Safety Stock *</label>
+            <input
+              type="number"
+              class="form-control"
+              v-model="form.safety"
+              v-bind:class="{ 'is-error': formErrors.safety }"
+              placeholder="cth: 20"
+              min="1"
+            />
+            <span class="form-error" v-show="formErrors.safety">{{ formErrors.safety }}</span>
+          </div>
+
+          <!-- Catatan HTML – full width, textarea -->
+          <div class="form-group full-width">
+            <label>Catatan (boleh HTML) </label>
+            <textarea
+              class="form-control"
+              v-model="form.catatanHTML"
+              placeholder="cth: &lt;em&gt;Edisi 2024&lt;/em&gt;"
+              rows="3"
+            ></textarea>
+            <!-- Preview catatan menggunakan v-html -->
+            <div
+              v-show="form.catatanHTML"
+              style="margin-top:6px;font-size:.82rem;color:var(--text-muted);"
+            >
+              Preview: <span v-html="form.catatanHTML"></span>
+            </div>
+          </div>
+
+        </div><!-- /.form-grid -->
+      </div><!-- /.modal-body -->
+
+      <!-- Modal Footer -->
+      <div class="modal-footer">
+        <button class="btn btn-reset" v-on:click="cancelForm">Batal</button>
+        <!--
+          v-if / v-else: tombol submit berbeda tergantung mode tambah/edit
+          v-on:click memanggil method yang sesuai
+        -->
+        <button
+          v-if="isEditing"
+          class="btn btn-primary"
+          v-on:click="updateItem"
+        >
+          💾 Simpan Perubahan
+        </button>
+        <button
+          v-else
+          class="btn btn-primary"
+          v-on:click="addItem"
+        >
+          ➕ Tambah Data
+        </button>
+      </div>
+
+    </div><!-- /.modal -->
+  </div><!-- /.modal-overlay -->
+
+  <!-- ═══════════════════════════════════════════════════════
+       TOAST NOTIFIKASI – v-show + v-bind:class
+  ════════════════════════════════════════════════════════ -->
+  <div
+    class="toast"
+    v-show="notification.show"
+    v-bind:class="notification.type"
+  >
+    {{ notification.message }}
+  </div>
+
+  <!-- Footer -->
+  <footer class="page-footer">
+    SITTA – Stok Bahan Ajar · Universitas Terbuka · Tugas Praktik 2 STSI4209
+  </footer>
+
+</div><!-- /#app -->
+
+<!-- Vue.js CDN (Vue 2) -->
+<script src="https://cdn.jsdelivr.net/npm/vue@2/dist/vue.js"></script>
+<!-- Data dummy global -->
+<script src="js/dataBahanAjar.js"></script>
+<!-- Logika aplikasi stok -->
+<script src="js/stok-app.js"></script>
+
+</body>
+</html>
